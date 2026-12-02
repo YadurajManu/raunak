@@ -1,3 +1,4 @@
+import { checkoutFees } from "./fees";
 import { db } from "@/server/db/client";
 import { checkoutSelectionSchema } from "./input";
 
@@ -59,13 +60,10 @@ export async function quoteCheckout(input: unknown) {
     (sum, line) => sum + line.lineTotalPaise,
     0,
   );
-  const feePaise =
-    subtotalPaise && event.org.feeMode === "PASS_TO_BUYER"
-      ? Math.round((subtotalPaise * event.org.platformFeeBps) / 10000) +
-        event.org.platformFeeFixedPaise * quantity
-      : 0;
-  const totalPaise = subtotalPaise + feePaise;
-  if (totalPaise > 0 && totalPaise < 100)
-    throw new Error("Paid bookings must total at least ₹1.");
+  const paidQuantity = items.reduce(
+    (sum, item) => sum + (item.unitPricePaise > 0 ? item.quantity : 0), 0,
+  );
+  const { buyerFeePaise: feePaise, totalPaise } =
+    checkoutFees(event.id, event.org, subtotalPaise, paidQuantity);
   return { items, quantity, subtotalPaise, feePaise, totalPaise };
 }

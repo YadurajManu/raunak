@@ -1,3 +1,4 @@
+import { checkoutFees } from "./fees";
 import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
@@ -155,6 +156,7 @@ export async function createCheckout(
       )
         throw new Error("Event capacity reached.");
     }
+    let paidQuantity = 0;
     for (const line of data.items) {
       const type = types.find((item) => item.id === line.ticketTypeId)!;
       if (
@@ -169,20 +171,14 @@ export async function createCheckout(
         throw new Error(
           `Quantity for ${type.name} is outside the allowed range.`,
         );
+      if (type.pricePaise > 0) paidQuantity += line.quantity;
       if (type.isHidden) throw new Error("Ticket type is unavailable.");
       const held =
         await tx.$executeRaw`UPDATE "TicketType" SET "quantityHeld" = "quantityHeld" + ${line.quantity}, "updatedAt" = NOW() WHERE id = ${type.id}::uuid AND "eventId" = ${data.eventId}::uuid AND "quantityTotal" - "quantitySold" - "quantityHeld" >= ${line.quantity}`;
       if (!held) throw new Error(`${type.name} is sold out.`);
     }
-    const feePaise = subtotalPaise
-      ? Math.round((subtotalPaise * event.org.platformFeeBps) / 10000) +
-        event.org.platformFeeFixedPaise * quantity
-      : 0;
-    const totalPaise =
-      subtotalPaise +
-      (event.org.feeMode === "PASS_TO_BUYER" ? feePaise : 0);
-    if (totalPaise > 0 && totalPaise < 100)
-      throw new Error("Paid bookings must total at least ₹1.");
+    const { platformFeePaise: feePaise, totalPaise } =
+      checkoutFees(event.id, event.org, subtotalPaise, paidQuantity);
     if (
       totalPaise &&
       (!data.buyerPhone ||

@@ -2,7 +2,6 @@ export const pricing = {
   firstEvent: { platformFeePaise: 0 },
   standard: { percent: 2, fixedPaise: 300 },
 } as const;
-// Confirm commercial pricing and implement first-event eligibility in checkout before launch.
 
 export function rupees(paise: number) {
   return new Intl.NumberFormat("en-IN", {
