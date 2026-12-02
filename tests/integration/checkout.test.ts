@@ -70,6 +70,32 @@ async function setup(price = 10000, capacity = 5) {
   });
   return { event, type, cart };
 }
+it("keeps the first publication waiver after cancellation and charges only paid tickets", async () => {
+  const first = await setup();
+  const second = await setup(10000, 10);
+  const free = await db.ticketType.create({
+    data: { eventId: second.event.id, name: "Guest", pricePaise: 0, quantityTotal: 10 },
+  });
+  for (const feeMode of ["PASS_TO_BUYER", "ABSORB"] as const) {
+    await db.organization.update({ where: { id: org.id }, data: { feeMode } });
+    const input = first.cart();
+    expect(await quoteCheckout(input)).toMatchObject({ feePaise: 0, totalPaise: 10000 });
+    expect(await createCheckout(buyer, input, provider)).toMatchObject({
+      feePaise: 0, totalPaise: 10000,
+    });
+  }
+  await db.event.update({ where: { id: first.event.id }, data: { status: "CANCELLED" } });
+  for (const feeMode of ["PASS_TO_BUYER", "ABSORB"] as const) {
+    await db.organization.update({ where: { id: org.id }, data: { feeMode } });
+    const input = second.cart();
+    input.items.push({ ticketTypeId: free.id, quantity: 1 });
+    const buyerFee = feeMode === "PASS_TO_BUYER" ? 500 : 0;
+    expect(await quoteCheckout(input)).toMatchObject({ feePaise: buyerFee, totalPaise: 10000 + buyerFee });
+    expect(await createCheckout(buyer, input, provider)).toMatchObject({
+      feePaise: 500, totalPaise: 10000 + buyerFee,
+    });
+  }
+});
 it("gives Cashfree and inventory the same expiry above its 15-minute minimum", async () => {
   const { cart } = await setup();
   const createOrder = vi.fn(async (input: { expiresAt: Date }) => {

@@ -58,7 +58,7 @@ export const marketing = {
   faq: [
     {
       question: "Is it really free?",
-      answer: `Yes. Your first event is free to host: no setup fee, no monthly fee, no platform fee (${firstEventLabel()}). If you sell paid tickets, the payment gateway charges its standard processing fee. After your first event, ${standardFeeLabel()} applies on paid tickets; free tickets stay free.`,
+      answer: `Yes. Your first event is free to host: no setup fee, no monthly fee, no platform fee (${firstEventLabel()}). If you sell paid tickets, the payment gateway charges its standard processing fee. The waiver belongs to the first non-test event your organization publishes, including a free event. Cancelling it does not transfer the waiver. After your first event, ${standardFeeLabel()} applies on paid tickets; free tickets stay free.`,
     },
     {
       question: "How do attendees pay?",

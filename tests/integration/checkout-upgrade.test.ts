@@ -46,7 +46,7 @@ it("quotes without holds, persists consent and attendee names, protects ownershi
       items: [{ ticketTypeId: type.id, quantity: 2 }],
     };
     const quote = await quoteCheckout({ ...selection, totalPaise: 1 });
-    expect(quote.totalPaise).toBe(2200);
+    expect(quote.totalPaise).toBe(2000);
     expect(
       (await db.ticketType.findUniqueOrThrow({ where: { id: type.id } }))
         .quantityHeld,

@@ -171,6 +171,7 @@ model Organization {
   supportEmail String?
   supportPhone String?
   brandColor String @default("#4f46e5")
+  firstPublishedEventId String? @db.Uuid
   platformFeeBps Int @default(0)
   platformFeeFixedPaise Int @default(0)
   feeMode FeeMode @default(ABSORB)
